@@ -552,6 +552,7 @@ const availability: Handler = async (_req, env, url) => {
     const hours = await all<{ signal: string; observed_at: string }>(env.DB, SIGNAL_HOURS_SQL, [
       l.provider_slug,
     ]);
+    if (!hours.length) continue;
     const perSignal = await env.DB.batch<AvailabilitySignal>(
       hours.map((h) =>
         env.DB.prepare(SIGNAL_ROWS_SQL).bind(l.provider_slug, h.signal, h.observed_at),
