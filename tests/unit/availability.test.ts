@@ -381,6 +381,6 @@ describe("latest signal rows", () => {
       "placement_score",
       "2026-06-01T11:00:00Z",
     ]);
-    expect(rowsPlan[0].detail).toContain("provider_slug=? AND signal=? AND observed_at=?");
+    expect(rowsPlan[0]?.detail).toContain("provider_slug=? AND signal=? AND observed_at=?");
   });
 });
