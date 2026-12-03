@@ -26,6 +26,18 @@ describe("withSecurityHeaders", () => {
     expect(CONTENT_SECURITY_POLICY).toContain("worker-src 'self' blob:");
     expect(CONTENT_SECURITY_POLICY).toContain("frame-ancestors 'none'");
   });
+  test("the analytics beacon is the only third party the policy admits", () => {
+    const hosts = CONTENT_SECURITY_POLICY.split("; ").flatMap((d) =>
+      d
+        .split(" ")
+        .filter((v) => v.startsWith("http"))
+        .map((v) => `${d.split(" ")[0]} ${v}`),
+    );
+    expect(hosts).toEqual([
+      "script-src https://static.cloudflareinsights.com",
+      "connect-src https://cloudflareinsights.com",
+    ]);
+  });
   test("public/_headers carries the same headers for the asset paths", () => {
     const text = readFileSync(join(__dirname, "..", "..", "public", "_headers"), "utf8");
     const block = text.split(/\n(?=\S)/).find((b) => b.startsWith("/*\n"));

@@ -1,12 +1,13 @@
-// MapLibre runs its worker from a blob URL and paints sprites from data and blob URLs; fonts and
-// scripts are all first party, so nothing else is opened up.
+// MapLibre runs its worker from a blob URL and paints sprites from data and blob URLs. Cloudflare
+// injects its Web Analytics beacon at the edge, which loads from one host and reports to another;
+// fonts and every other script are first party, so nothing else is opened up.
 export const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  "script-src 'self'",
+  "script-src 'self' https://static.cloudflareinsights.com",
   "style-src 'self'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
-  "connect-src 'self'",
+  "connect-src 'self' https://cloudflareinsights.com",
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",
