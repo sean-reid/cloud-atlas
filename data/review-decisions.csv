@@ -29,3 +29,20 @@ rev_feed_7fc95821a2d89d23,accepted: transcribed into data/imports/gcp.csv as Goo
 rev_feed_950f6f3730f612f6,rejected: Amazon Leo satellite production and research facilities; not cloud infrastructure
 rev_nscale-sites_sines,rejected: the section states no power or investment figure
 rev_nscale-sites_keflavik,rejected: the section gives a GPU count and no power or investment figure
+rev_osm-datacenters_way-463571875_it-power,rejected: an unsourced OpenStreetMap tag; not evidence for a power figure
+rev_osm-datacenters_way-463571876_it-power,rejected: an unsourced OpenStreetMap tag; not evidence for a power figure
+rev_osm-datacenters_way-556599693_it-power,rejected: an unsourced OpenStreetMap tag; not evidence for a power figure
+rev_osm-datacenters_way-556599694_it-power,rejected: an unsourced OpenStreetMap tag; not evidence for a power figure
+rev_osm-datacenters_way-556599695_it-power,rejected: an unsourced OpenStreetMap tag; not evidence for a power figure
+rev_osm-datacenters_way-596690174_it-power,rejected: an unsourced OpenStreetMap tag; not evidence for a power figure
+rev_osm-datacenters_way-697020849_it-power,rejected: an unsourced OpenStreetMap tag; not evidence for a power figure
+rev_osm-datacenters_way-697020850_it-power,rejected: an unsourced OpenStreetMap tag; not evidence for a power figure
+rev_osm-datacenters_way-701930929_it-power,rejected: an unsourced OpenStreetMap tag; not evidence for a power figure
+rev_osm-datacenters_way-701930930_it-power,rejected: an unsourced OpenStreetMap tag; not evidence for a power figure
+rev_osm-datacenters_way-1482076330_it-power,rejected: an unsourced OpenStreetMap tag; not evidence for a power figure
+rev_azure-globe-regions_unmatched_f3140e2569773d3b,rejected: the China regions are operated by 21Vianet as a separate cloud; outside the global region list
+rev_nscale-sites_glomfjord,accepted: transcribed into data/imports/others.csv as Nscale Glomfjord campus
+rev_nscale-sites_monarch,rejected: the capacity is already held under Azure as Microsoft contracted capacity
+rev_nscale-sites_narvik,rejected: the capacity is already held under Azure as Microsoft contracted capacity
+rev_nscale-sites_texas,rejected: the capacity is already held under Azure as Microsoft contracted capacity
+rev_nscale-sites_loughton,rejected: the capacity is already held under Azure as Microsoft contracted capacity

@@ -81,7 +81,11 @@ describe("nscale-sites adapter", () => {
   test("holds every recorded site for review with the sentence and the reason", async () => {
     const { store, outcomes } = await run();
     expect(outcomes[0]!.ok, outcomes[0]!.error ?? "").toBe(true);
-    expect(outcomes[0]!.result).toEqual({ observations: 0, entities: 0, signals: 0, review: 3 });
+    expect(outcomes[0]!.result).toEqual({ observations: 0, entities: 0, signals: 0, review: 0 });
+    // All three carry decisions in data/review-decisions.csv and land already resolved.
+    const held = [...store.review.values()].filter((r) => r.adapter === "nscale-sites");
+    expect(held).toHaveLength(3);
+    expect(held.every((r) => r.resolution!.startsWith("rejected"))).toBe(true);
     expect([...store.entities.values()].filter((e) => e.provider_slug === "nscale")).toHaveLength(
       0,
     );
@@ -142,7 +146,7 @@ describe("nscale-sites adapter", () => {
       [NSCALE_URL]: () => new Response(rewritten, { status: 200 }),
     });
     const { store, outcomes } = await run(fetchImpl);
-    expect(outcomes[0]!.result).toEqual({ observations: 2, entities: 1, signals: 0, review: 2 });
+    expect(outcomes[0]!.result).toEqual({ observations: 2, entities: 1, signals: 0, review: 0 });
 
     const campus = [...store.entities.values()].find((e) => e.name === "Nscale Narvik campus")!;
     expect(campus).toMatchObject({
