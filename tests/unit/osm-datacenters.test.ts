@@ -150,7 +150,7 @@ describe("osm-datacenters adapter", () => {
     await seedImports();
     const { store, outcomes } = await run();
     expect(outcomes[0]!.ok, outcomes[0]!.error ?? "").toBe(true);
-    expect(outcomes[0]!.result).toEqual({ observations: 34, entities: 33, signals: 0, review: 5 });
+    expect(outcomes[0]!.result).toEqual({ observations: 34, entities: 33, signals: 0, review: 0 });
     const osm = osmEntities(store);
     expect(osm.filter((e) => e.type === "facility")).toHaveLength(28);
     expect(
@@ -294,7 +294,8 @@ describe("osm-datacenters adapter", () => {
     const { store } = await run();
     const items = [...store.review.values()].filter((r) => r.adapter === "osm-datacenters");
     expect(items).toHaveLength(5);
-    expect(items.every((r) => r.resolved_at === null)).toBe(true);
+    // Each carries a decision in data/review-decisions.csv and lands already resolved.
+    expect(items.every((r) => r.resolution!.startsWith("rejected"))).toBe(true);
     const item = store.review.get("rev_osm-datacenters_way-463571875_it-power")!;
     expect(item.reason).toBe(
       'OSM way/463571875 "Amazon IAD-78" carries it_power=45 MW; transcribe it through data/imports or reject',
