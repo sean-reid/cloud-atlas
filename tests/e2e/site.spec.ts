@@ -214,6 +214,14 @@ test("availability history answers per day and per hour", async ({ request }) =>
   const latest = await (await request.get("/api/availability")).json();
   const provider = Object.keys(latest.providers)[0] as string;
   const family = Object.keys(latest.providers[provider].families)[0] as string;
+  for (const [slug, p] of Object.entries<{ signals: string[]; families: object }>(
+    latest.providers,
+  )) {
+    expect(p.signals.length, slug).toBeGreaterThan(0);
+    expect(Object.values(p.families).flat().length, slug).toBeGreaterThan(0);
+  }
+  const only = await (await request.get(`/api/availability?provider=${provider}`)).json();
+  expect(only.providers).toEqual({ [provider]: latest.providers[provider] });
   const history = await (
     await request.get(
       `/api/availability/history?provider=${provider}&family=${encodeURIComponent(family)}`,
