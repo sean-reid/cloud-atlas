@@ -1180,5 +1180,17 @@
     "lon": 3.82,
     "country_code": "BE",
     "admin_area": null
+  },
+  "Laramie County, WY, US": {
+    "lat": 41.31,
+    "lon": -104.69,
+    "country_code": "US",
+    "admin_area": "WY"
+  },
+  "Columbia County, GA, US": {
+    "lat": 33.55,
+    "lon": -82.26,
+    "country_code": "US",
+    "admin_area": "GA"
   }
 }
