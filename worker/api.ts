@@ -5,8 +5,11 @@ import { PROVIDERS } from "../shared/providers";
 import {
   HISTORY_DAY_SQL,
   historyCells,
+  latestHoursSql,
   levelFor,
   mergeReading,
+  SIGNAL_HOURS_SQL,
+  SIGNAL_ROWS_SQL,
   spotTerciles,
   type HistoryRow,
   type Level,
@@ -24,7 +27,7 @@ import type {
 } from "../shared/types";
 import { cacheKey, FILTER_PARAMS } from "./cache-key";
 import { csvCell } from "./csv";
-import { all, loadSites, one, placeholders } from "./db";
+import { all, loadSites, one } from "./db";
 import { BadRequest, intParam, queryFilters } from "./params";
 
 export interface Env {
@@ -535,12 +538,10 @@ const sources: Handler = async (_req, env) => {
 // never across providers, because each signal measures something different.
 const availability: Handler = async (_req, env, url) => {
   const slugs = (url.searchParams.get("provider") ?? "").split(",").filter(Boolean);
-  const where = slugs.length ? `WHERE provider_slug IN (${placeholders(slugs.length)})` : "";
-  const params = slugs;
   const latest = await all<{ provider_slug: string; observed_at: string }>(
     env.DB,
-    `SELECT provider_slug, MAX(observed_at) AS observed_at FROM availability_signal ${where} GROUP BY provider_slug`,
-    params,
+    latestHoursSql(slugs.length),
+    slugs,
   );
   const out: Record<
     string,
@@ -548,13 +549,15 @@ const availability: Handler = async (_req, env, url) => {
   > = {};
   for (const l of latest) {
     // Daily probes and hourly probes land in different hours; take each signal's latest hour.
-    const rows = await all<AvailabilitySignal>(
-      env.DB,
-      `SELECT s.* FROM availability_signal s JOIN (
-         SELECT signal, MAX(observed_at) AS observed_at FROM availability_signal WHERE provider_slug = ? GROUP BY signal
-       ) m ON m.signal = s.signal AND m.observed_at = s.observed_at WHERE s.provider_slug = ?`,
-      [l.provider_slug, l.provider_slug],
+    const hours = await all<{ signal: string; observed_at: string }>(env.DB, SIGNAL_HOURS_SQL, [
+      l.provider_slug,
+    ]);
+    const perSignal = await env.DB.batch<AvailabilitySignal>(
+      hours.map((h) =>
+        env.DB.prepare(SIGNAL_ROWS_SQL).bind(l.provider_slug, h.signal, h.observed_at),
+      ),
     );
+    const rows = perSignal.flatMap((r) => r.results);
     const weekAgo = new Date(Date.parse(l.observed_at) - 7 * 86_400_000).toISOString();
     const baseline = await all<{ region_code: string; sku: string; signal: string; avg: number }>(
       env.DB,
