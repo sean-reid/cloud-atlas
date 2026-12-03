@@ -13,3 +13,19 @@ rev_feed_ed35d082f72855e2,accepted: transcribed into data/imports/gcp.csv as Goo
 rev_feed_ed67907b57f4739e,rejected: 1 GW is a demand response programme total across utilities; not a site
 rev_feed_08983fe3d5270af1,rejected: 20 GW is a global capacity target for 2032; not a site
 rev_feed_d45cdbf7e578ff67,rejected: the same 20 GW global target reported a second time
+rev_gcp-sites_texas,rejected: a statewide investment total across six sites; not a site figure
+rev_gcp-sites_south-carolina,rejected: a statewide investment total across three sites; not a site figure
+rev_gcp-sites_iowa,rejected: a statewide investment total across two sites; not a site figure
+rev_gcp-sites_virginia,rejected: a statewide investment total across three sites; not a site figure
+rev_gcp-sites_georgia,rejected: a statewide investment total across three sites; not a site figure
+rev_gcp-sites_ohio,rejected: a statewide investment total across three sites; not a site figure
+rev_gcp-sites_nebraska,rejected: a statewide investment total across three sites; not a site figure
+rev_gcp-sites_oklahoma,rejected: a statewide investment total across four sites; not a site figure
+rev_gcp-sites_henderson-nevada,rejected: the $6 billion is a Nevada total shared with Storey County; not a site figure
+rev_gcp-sites_storey-county-nevada,rejected: the $6 billion is a Nevada total shared with Henderson; not a site figure
+rev_feed_d7772018fa97c7c9,rejected: the figure is a customer's syndicated loan; not infrastructure
+rev_feed_f2bd20f3fd635834,accepted: transcribed into data/imports/gcp.csv as Google Laramie County campus
+rev_feed_7fc95821a2d89d23,accepted: transcribed into data/imports/gcp.csv as Google Columbia County campus
+rev_feed_950f6f3730f612f6,rejected: Amazon Leo satellite production and research facilities; not cloud infrastructure
+rev_nscale-sites_sines,rejected: the section states no power or investment figure
+rev_nscale-sites_keflavik,rejected: the section gives a GPU count and no power or investment figure

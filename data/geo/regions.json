@@ -1030,6 +1030,15 @@
       "lat": 25.29,
       "lon": 51.53
     },
+    "saudiarabiaeast": {
+      "code": "saudiarabiaeast",
+      "name": "Saudi Arabia East",
+      "locality": "Dammam",
+      "admin_area": null,
+      "country_code": "SA",
+      "lat": 26.43,
+      "lon": 50.1
+    },
     "southafricanorth": {
       "code": "southafricanorth",
       "name": "South Africa North",
@@ -1065,6 +1074,15 @@
       "country_code": "SG",
       "lat": 1.35,
       "lon": 103.82
+    },
+    "southeastasia3": {
+      "code": "southeastasia3",
+      "name": "Southeast Asia 3",
+      "locality": "Johor Bahru",
+      "admin_area": "Johor",
+      "country_code": "MY",
+      "lat": 1.49,
+      "lon": 103.74
     },
     "southindia": {
       "code": "southindia",
