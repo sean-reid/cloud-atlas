@@ -212,6 +212,30 @@ export interface HistorySeries {
 
 const worseFirst = `CASE WHEN signal IN (${[...HIGHER_IS_WORSE].map((s) => `'${s}'`).join(", ")}) THEN -value ELSE value END`;
 
+// Each provider's latest observation hour, as one index seek per provider; grouping the signal
+// table instead walks every row it holds.
+export const latestHoursSql = (providers: number): string =>
+  `SELECT provider_slug, observed_at FROM (
+     SELECT slug AS provider_slug,
+       (SELECT MAX(observed_at) FROM availability_signal WHERE provider_slug = provider.slug) AS observed_at
+     FROM provider ${providers ? `WHERE slug IN (${Array.from({ length: providers }, () => "?").join(",")})` : ""}
+   ) WHERE observed_at IS NOT NULL ORDER BY provider_slug`;
+
+// Each signal a provider reports with that signal's latest hour. The recursion steps from one
+// signal name to the next through the lookup index, so the cost follows the number of signals.
+export const SIGNAL_HOURS_SQL = `WITH RECURSIVE sig(signal) AS (
+    SELECT MIN(signal) FROM availability_signal WHERE provider_slug = ?1
+    UNION ALL
+    SELECT (SELECT MIN(signal) FROM availability_signal WHERE provider_slug = ?1 AND signal > sig.signal)
+    FROM sig WHERE sig.signal IS NOT NULL
+  )
+  SELECT signal,
+    (SELECT MAX(observed_at) FROM availability_signal WHERE provider_slug = ?1 AND signal = sig.signal) AS observed_at
+  FROM sig WHERE signal IS NOT NULL`;
+
+export const SIGNAL_ROWS_SQL =
+  "SELECT * FROM availability_signal WHERE provider_slug = ? AND signal = ? AND observed_at = ?";
+
 // One row per region, SKU, zone, signal, ask and UTC day for a provider and family since a date:
 // the worst hour's value and detail, and the hours seen. SQLite fills the bare value and detail
 // columns from the row holding the single MIN, so the deciding hour's detail travels with it.

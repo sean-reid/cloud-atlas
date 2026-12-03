@@ -3,8 +3,11 @@ import type { SqliteDb } from "../../pipeline/db";
 import {
   HISTORY_DAY_SQL,
   historyCells,
+  latestHoursSql,
   levelFor,
   measureFor,
+  SIGNAL_HOURS_SQL,
+  SIGNAL_ROWS_SQL,
   spotTerciles,
   worstLevel,
   type HistoryRow,
@@ -298,5 +301,86 @@ describe("merging rows for one region and SKU", () => {
         null,
       ).value,
     ).toBe(2);
+  });
+});
+
+describe("latest signal rows", () => {
+  let db: SqliteDb;
+  beforeEach(async () => {
+    db = await memoryDb();
+    await db.exec(
+      "INSERT INTO source (id, publisher, title, url, tier) VALUES ('s', 'p', 't', 'https://example.test', 1);",
+    );
+    const rows = [
+      ["a", "aws", "placement_score", "2026-06-01T10:00:00Z"],
+      ["b", "aws", "placement_score", "2026-06-01T11:00:00Z"],
+      ["c", "aws", "placement_score", "2026-06-01T11:00:00Z"],
+      ["d", "aws", "lead_time_days", "2026-06-01T05:00:00Z"],
+      ["e", "aws", "lead_time_days", "2026-05-31T05:00:00Z"],
+      ["f", "azure", "spot_ratio", "2026-06-01T09:00:00Z"],
+      ["g", "azure", "placement_score", "2026-06-01T12:00:00Z"],
+    ];
+    await db.exec(
+      rows
+        .map(
+          ([id, provider, signal, at]) =>
+            `INSERT INTO availability_signal VALUES ('${id}','${provider}','r',NULL,'k','f','${signal}',1,'u','${at}','s',NULL);`,
+        )
+        .join("\n"),
+    );
+  });
+  afterEach(async () => {
+    await db.close();
+  });
+
+  test("each provider answers with its own latest hour, filtered or not", async () => {
+    expect(await db.query(latestHoursSql(0))).toEqual([
+      { provider_slug: "aws", observed_at: "2026-06-01T11:00:00Z" },
+      { provider_slug: "azure", observed_at: "2026-06-01T12:00:00Z" },
+    ]);
+    expect(await db.query(latestHoursSql(2), ["azure", "oracle"])).toEqual([
+      { provider_slug: "azure", observed_at: "2026-06-01T12:00:00Z" },
+    ]);
+  });
+
+  test("a daily signal keeps its own latest hour beside an hourly one", async () => {
+    const hours = await db.query<{ signal: string; observed_at: string }>(SIGNAL_HOURS_SQL, [
+      "aws",
+    ]);
+    expect(hours).toEqual([
+      { signal: "lead_time_days", observed_at: "2026-06-01T05:00:00Z" },
+      { signal: "placement_score", observed_at: "2026-06-01T11:00:00Z" },
+    ]);
+    const ids: string[] = [];
+    for (const h of hours) {
+      const rows = await db.query<{ id: string }>(SIGNAL_ROWS_SQL, [
+        "aws",
+        h.signal,
+        h.observed_at,
+      ]);
+      ids.push(...rows.map((r) => r.id));
+    }
+    expect(ids.sort()).toEqual(["b", "c", "d"]);
+    expect(await db.query(SIGNAL_HOURS_SQL, ["oracle"])).toEqual([]);
+  });
+
+  test("no step walks the signal table", async () => {
+    const plans: [string, (string | number)[]][] = [
+      [latestHoursSql(0), []],
+      [SIGNAL_HOURS_SQL, ["aws"]],
+      [SIGNAL_ROWS_SQL, ["aws", "placement_score", "2026-06-01T11:00:00Z"]],
+    ];
+    for (const [sql, params] of plans) {
+      const plan = await db.query<{ detail: string }>(`EXPLAIN QUERY PLAN ${sql}`, params);
+      const touching = plan.map((p) => p.detail).filter((d) => d.includes("availability_signal"));
+      expect(touching.length).toBeGreaterThan(0);
+      for (const d of touching) expect(d).toMatch(/^SEARCH availability_signal USING .*INDEX/);
+    }
+    const rowsPlan = await db.query<{ detail: string }>(`EXPLAIN QUERY PLAN ${SIGNAL_ROWS_SQL}`, [
+      "aws",
+      "placement_score",
+      "2026-06-01T11:00:00Z",
+    ]);
+    expect(rowsPlan[0]?.detail).toContain("provider_slug=? AND signal=? AND observed_at=?");
   });
 });
