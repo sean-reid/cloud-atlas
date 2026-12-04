@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.2.0](https://github.com/sean-reid/cloud-atlas/compare/cloud-atlas-v0.1.0...cloud-atlas-v0.2.0) (2026-12-04)
+
+
+### Features
+
+* **data:** answer eighteen review items and place two Azure regions ([#77](https://github.com/sean-reid/cloud-atlas/issues/77)) ([dfbd6fd](https://github.com/sean-reid/cloud-atlas/commit/dfbd6fd2b4cd6f22fff1d9f52050bbaf5a2e3ec3))
+* **data:** decide the remaining seventeen review items ([#78](https://github.com/sean-reid/cloud-atlas/issues/78)) ([25a56ba](https://github.com/sean-reid/cloud-atlas/commit/25a56ba20515aca7af4f112db1050d49a2275146))
+* **pipeline:** place every Oracle region from the identity region list ([#65](https://github.com/sean-reid/cloud-atlas/issues/65)) ([32f9a81](https://github.com/sean-reid/cloud-atlas/commit/32f9a8188662ae35fba1507deeb6426455d8ee9c))
+* serve the site from cloud-atlas.seanre.id ([#73](https://github.com/sean-reid/cloud-atlas/issues/73)) ([9f608ae](https://github.com/sean-reid/cloud-atlas/commit/9f608aef0ad7b629f2f46e09d17a7b0f78b76fcc))
+* **web:** show stated fleet figures beside tracked ones per provider ([#63](https://github.com/sean-reid/cloud-atlas/issues/63)) ([6bc1ac5](https://github.com/sean-reid/cloud-atlas/commit/6bc1ac53ec085d5023281b46a25d452ad23a83cd))
+* **worker:** dispatch the ingest workflow from a cron trigger on the hour ([#68](https://github.com/sean-reid/cloud-atlas/issues/68)) ([6768170](https://github.com/sean-reid/cloud-atlas/commit/6768170414f0c3d80ce8b4efa90a8c0d8c3dc2b0))
+
+
+### Bug Fixes
+
+* admit the Cloudflare Web Analytics beacon in the content security policy ([#75](https://github.com/sean-reid/cloud-atlas/issues/75)) ([cfb9045](https://github.com/sean-reid/cloud-atlas/commit/cfb904513df36c90d7a1d1e3c80e54ce5fbccf6f))
+* **pipeline:** cap first-seen region dates per run ([#66](https://github.com/sean-reid/cloud-atlas/issues/66)) ([29a8620](https://github.com/sean-reid/cloud-atlas/commit/29a8620227a9051e8187152e37e5b62849d40cd1))
+* **pipeline:** hold a site whose review item was rejected ([#80](https://github.com/sean-reid/cloud-atlas/issues/80)) ([e555e7e](https://github.com/sean-reid/cloud-atlas/commit/e555e7e51bca7881552792009048bb5764033955))
+* **pipeline:** keep a rejected Azure globe region out of the unmatched item ([#81](https://github.com/sean-reid/cloud-atlas/issues/81)) ([01b0b09](https://github.com/sean-reid/cloud-atlas/commit/01b0b09751eacd4f294390084b32e98a1e3c09ce))
+* **worker:** read the latest availability rows through index seeks ([#74](https://github.com/sean-reid/cloud-atlas/issues/74)) ([f822b88](https://github.com/sean-reid/cloud-atlas/commit/f822b88ba9525fe107d0afa4740158ccdcd73fd3))
+
 ## 0.1.0 (2026-10-25)
 
 
