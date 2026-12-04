@@ -1,6 +1,7 @@
 import { metricById } from "../../shared/metrics";
 import type { Entity } from "../../shared/types";
 import { extractClaims, type Claim } from "../claims";
+import { REJECTED } from "../decisions";
 import {
   ensureEntity,
   ensureSource,
@@ -174,6 +175,8 @@ export const nscaleSites: Adapter = {
         else accepted.push(claim);
       }
       const reviewId = `rev_nscale-sites_${s.slug}`;
+      if (store.rejected(reviewId))
+        for (const claim of accepted.splice(0)) held.push({ claim, why: REJECTED });
       let entity: Entity | null = null;
       if (accepted.length) {
         const key = accepted[0]!.place?.key ?? place!.key;

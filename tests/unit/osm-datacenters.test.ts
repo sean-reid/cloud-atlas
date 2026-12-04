@@ -26,7 +26,7 @@ import { ensureMethods } from "../../pipeline/methods";
 import { runAdapters } from "../../pipeline/run";
 import { Store } from "../../pipeline/store";
 import type { Entity } from "../../shared/types";
-import { DATA, FIX, fast, fixedNow, memoryDb } from "./helpers";
+import { DATA, reviewedWith, FIX, fast, fixedNow, memoryDb } from "./helpers";
 
 const body = readFileSync(join(FIX, "osm-datacenters.json"), "utf8");
 const objects = parseOverpass(body);
@@ -71,6 +71,7 @@ const run = (fetchImpl = fixtureFetch(FIX), now = fixedNow) =>
   runAdapters([osmDatacenters], {
     db,
     dataRoot: DATA,
+    reviewed: reviewedWith(),
     dataset: "live",
     cacheDir: cache,
     now,
@@ -150,7 +151,7 @@ describe("osm-datacenters adapter", () => {
     await seedImports();
     const { store, outcomes } = await run();
     expect(outcomes[0]!.ok, outcomes[0]!.error ?? "").toBe(true);
-    expect(outcomes[0]!.result).toEqual({ observations: 34, entities: 33, signals: 0, review: 0 });
+    expect(outcomes[0]!.result).toEqual({ observations: 34, entities: 33, signals: 0, review: 5 });
     const osm = osmEntities(store);
     expect(osm.filter((e) => e.type === "facility")).toHaveLength(28);
     expect(
@@ -294,8 +295,7 @@ describe("osm-datacenters adapter", () => {
     const { store } = await run();
     const items = [...store.review.values()].filter((r) => r.adapter === "osm-datacenters");
     expect(items).toHaveLength(5);
-    // Each carries a decision in data/review-decisions.csv and lands already resolved.
-    expect(items.every((r) => r.resolution!.startsWith("rejected"))).toBe(true);
+    expect(items.every((r) => r.resolved_at === null)).toBe(true);
     const item = store.review.get("rev_osm-datacenters_way-463571875_it-power")!;
     expect(item.reason).toBe(
       'OSM way/463571875 "Amazon IAD-78" carries it_power=45 MW; transcribe it through data/imports or reject',

@@ -5,7 +5,7 @@ import type { Dataset, FetchRun } from "../shared/types";
 import type { Adapter, AdapterContext, AdapterResult } from "./adapters/types";
 import type { Db } from "./db";
 import { FetchError, safeFetch, type FetchOptions } from "./fetch";
-import { loadReviewed } from "./decisions";
+import { loadReviewed, type Reviewed } from "./decisions";
 import { loadGeo } from "./geo";
 import { log } from "./log";
 import { ensureMethods } from "./methods";
@@ -15,6 +15,7 @@ import { Store } from "./store";
 export interface RunOptions {
   db: Db;
   dataRoot: string;
+  reviewed?: Reviewed;
   dataset: Dataset;
   cacheDir: string;
   now?: () => Date;
@@ -47,7 +48,7 @@ export async function runAdapters(
   const now = opts.now ?? (() => new Date());
   const store = await Store.open(opts.db, opts.dataset, now());
   await ensureMethods(store);
-  const reviewed = loadReviewed(opts.dataRoot);
+  const reviewed = opts.reviewed ?? loadReviewed(opts.dataRoot);
   store.aliases = reviewed.aliases;
   store.decisions = reviewed.decisions;
   // A decision recorded after the item was queued resolves it here, so a maintainer can answer

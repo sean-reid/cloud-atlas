@@ -8,6 +8,7 @@ import {
   providerEntity,
   type EntityInput,
 } from "../entities";
+import { REJECTED } from "../decisions";
 import { FetchError } from "../fetch";
 import {
   ECB_HOST,
@@ -260,7 +261,9 @@ export const gcpSites: Adapter = {
         const named = placesNamed(ctx.places, card.prose);
         const currency = isFxCurrency(fig.currency) ? fig.currency : null;
         const fx = !fig.usd && currency ? await ecbRates() : null;
-        const why = holdReason(store, ctx.places, fig, card, localities, place, named, fx);
+        const why =
+          holdReason(store, ctx.places, fig, card, localities, place, named, fx) ??
+          (store.rejected(reviewId) ? REJECTED : null);
         if (why) {
           const payload: GcpSiteReview = {
             page: url,
