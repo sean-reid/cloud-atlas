@@ -21,6 +21,11 @@ export interface GlobeRegion {
 
 const UNMATCHED = "rev_azure-globe-regions_unmatched";
 
+// The unmatched item's id hashes every name on the list, so a decision that has to outlive a
+// change to the list is recorded per region under this id.
+export const regionDecisionId = (postName: string): string =>
+  `rev_azure-globe-regions_region_${postName}`;
+
 // The globe's post_name is the region's programmatic name for every open region so far; the
 // title is the fallback for a record that spells its code differently.
 export function matchRegion(store: Store, r: GlobeRegion): Entity | null {
@@ -65,7 +70,7 @@ export const azureGlobeRegions: Adapter = {
       if (!r.isOpen || !/^\d{4}$/.test(year)) continue;
       const entity = matchRegion(store, r);
       if (!entity) {
-        unmatched.push(r);
+        if (!store.rejected(regionDecisionId(r.post_name))) unmatched.push(r);
         continue;
       }
       const obs = await makeObservation(

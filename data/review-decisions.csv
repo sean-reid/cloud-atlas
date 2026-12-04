@@ -46,3 +46,6 @@ rev_nscale-sites_monarch,rejected: the capacity is already held under Azure as M
 rev_nscale-sites_narvik,rejected: the capacity is already held under Azure as Microsoft contracted capacity
 rev_nscale-sites_texas,rejected: the capacity is already held under Azure as Microsoft contracted capacity
 rev_nscale-sites_loughton,rejected: the capacity is already held under Azure as Microsoft contracted capacity
+rev_azure-globe-regions_region_chinanorth2,rejected: operated by 21Vianet as a separate cloud; outside the global region list
+rev_azure-globe-regions_region_chinanorth3,rejected: operated by 21Vianet as a separate cloud; outside the global region list
+rev_azure-globe-regions_region_chinaeast2,rejected: operated by 21Vianet as a separate cloud; outside the global region list
