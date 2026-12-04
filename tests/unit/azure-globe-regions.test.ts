@@ -119,12 +119,24 @@ describe("azure-globe-regions adapter", () => {
   test("a region rejected by name is left out of the unmatched item", async () => {
     const { store, outcomes } = await run(withRegions(), fixtureFetch(FIX), {
       [regionDecisionId("chinanorth3")]: "rejected: a separate cloud",
+      [regionDecisionId("westus")]: "rejected: matched regions ignore this",
     });
     const globe = outcomes.find((o) => o.adapter === "azure-globe-regions")!;
     expect(globe.result).toEqual({ observations: 8, entities: 0, signals: 0, review: 0 });
     expect(
       [...store.review.values()].filter((r) => r.adapter === "azure-globe-regions"),
     ).toHaveLength(0);
+  });
+
+  test("the other unmatched regions are still held when one is rejected", async () => {
+    const { store, outcomes } = await run([azureGlobeRegions], fixtureFetch(FIX), {
+      [regionDecisionId("chinanorth3")]: "rejected: a separate cloud",
+    });
+    expect(outcomes[0]!.result!.review).toBe(1);
+    const item = [...store.review.values()].find((r) => r.adapter === "azure-globe-regions")!;
+    const held = (JSON.parse(item.payload) as { post_name: string }[]).map((r) => r.post_name);
+    expect(held).toHaveLength(8);
+    expect(held).not.toContain("chinanorth3");
   });
 
   test("with no region entities every open region is unmatched and nothing is written", async () => {
