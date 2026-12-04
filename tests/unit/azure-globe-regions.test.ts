@@ -6,13 +6,14 @@ import { adapterById } from "../../pipeline/adapters";
 import {
   azureGlobeRegions,
   GLOBE_URL,
+  regionDecisionId,
   type GlobeRegion,
 } from "../../pipeline/adapters/azure-globe-regions";
 import type { Adapter } from "../../pipeline/adapters/types";
 import type { SqliteDb } from "../../pipeline/db";
 import { fixtureFetch } from "../../pipeline/fixtures";
 import { runAdapters } from "../../pipeline/run";
-import { DATA, FIX, fast, fixedNow, memoryDb } from "./helpers";
+import { DATA, FIX, fast, fixedNow, memoryDb, reviewedWith } from "./helpers";
 
 const WEST_US_ANNOUNCEMENT =
   "https://web.archive.org/web/20120530115120/http:/blogs.msdn.com/b/windowsazure/archive/2012/04/05/announcing-new-datacenter-options-for-windows-azure.aspx";
@@ -28,10 +29,15 @@ afterEach(async () => {
   await db.close();
 });
 
-const run = (adapters: Adapter[], fetchImpl = fixtureFetch(FIX)) =>
+const run = (
+  adapters: Adapter[],
+  fetchImpl = fixtureFetch(FIX),
+  decisions: Record<string, string> = {},
+) =>
   runAdapters(adapters, {
     db,
     dataRoot: DATA,
+    reviewed: reviewedWith(decisions),
     dataset: "live",
     cacheDir: cache,
     now: fixedNow,
@@ -108,6 +114,17 @@ describe("azure-globe-regions adapter", () => {
           "https://azure.microsoft.com/blog/microsoft-azure-expands-to-new-region-in-the-china-market/",
       },
     ]);
+  });
+
+  test("a region rejected by name is left out of the unmatched item", async () => {
+    const { store, outcomes } = await run(withRegions(), fixtureFetch(FIX), {
+      [regionDecisionId("chinanorth3")]: "rejected: a separate cloud",
+    });
+    const globe = outcomes.find((o) => o.adapter === "azure-globe-regions")!;
+    expect(globe.result).toEqual({ observations: 8, entities: 0, signals: 0, review: 0 });
+    expect(
+      [...store.review.values()].filter((r) => r.adapter === "azure-globe-regions"),
+    ).toHaveLength(0);
   });
 
   test("with no region entities every open region is unmatched and nothing is written", async () => {
