@@ -1,3 +1,4 @@
+import { REJECTED } from "../../pipeline/decisions";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -15,7 +16,7 @@ import type { SqliteDb } from "../../pipeline/db";
 import { fixtureFetch } from "../../pipeline/fixtures";
 import { loadGeo } from "../../pipeline/geo";
 import { runAdapters } from "../../pipeline/run";
-import { DATA, FIX, fast, fixedNow, memoryDb } from "./helpers";
+import { DATA, reviewedWith, FIX, fast, fixedNow, memoryDb } from "./helpers";
 
 const html = readFileSync(join(FIX, "nscale-ai-infrastructure.html"), "utf8");
 const geo = loadGeo(DATA);
@@ -33,10 +34,11 @@ afterEach(async () => {
   await db.close();
 });
 
-const run = (fetchImpl = fixtureFetch(FIX)) =>
+const run = (fetchImpl = fixtureFetch(FIX), decisions: Record<string, string> = {}) =>
   runAdapters([nscaleSites], {
     db,
     dataRoot: DATA,
+    reviewed: reviewedWith(decisions),
     dataset: "live",
     cacheDir: cache,
     now: fixedNow,
@@ -81,11 +83,7 @@ describe("nscale-sites adapter", () => {
   test("holds every recorded site for review with the sentence and the reason", async () => {
     const { store, outcomes } = await run();
     expect(outcomes[0]!.ok, outcomes[0]!.error ?? "").toBe(true);
-    expect(outcomes[0]!.result).toEqual({ observations: 0, entities: 0, signals: 0, review: 0 });
-    // All three carry decisions in data/review-decisions.csv and land already resolved.
-    const held = [...store.review.values()].filter((r) => r.adapter === "nscale-sites");
-    expect(held).toHaveLength(3);
-    expect(held.every((r) => r.resolution!.startsWith("rejected"))).toBe(true);
+    expect(outcomes[0]!.result).toEqual({ observations: 0, entities: 0, signals: 0, review: 3 });
     expect([...store.entities.values()].filter((e) => e.provider_slug === "nscale")).toHaveLength(
       0,
     );
@@ -131,7 +129,8 @@ describe("nscale-sites adapter", () => {
     expect(tp.sentences[0]).toMatch(/^Ward County is a roughly 240MW AI data center in West Texas/);
   });
 
-  test("a one-figure sentence with a status word lands on a campus named from the heading", async () => {
+  // Narvik's two-figure sentence split into two one-figure sentences, each with a status word.
+  const narvikRewritten = () => {
     // The fixture is prettier-wrapped, so the sentence is matched across line breaks.
     const prose = new RegExp(
       NARVIK_PROSE.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s+"),
@@ -142,11 +141,25 @@ describe("nscale-sites adapter", () => {
       "The data center is now operational with 230MW of capacity. A second data center in Narvik is under construction with 290MW.",
     );
     expect(rewritten).not.toBe(html);
-    const fetchImpl = fixtureFetch(FIX, {
-      [NSCALE_URL]: () => new Response(rewritten, { status: 200 }),
+    return fixtureFetch(FIX, { [NSCALE_URL]: () => new Response(rewritten, { status: 200 }) });
+  };
+
+  test("a rejected site stays held when its sentences become acceptable", async () => {
+    const { store, outcomes } = await run(narvikRewritten(), {
+      "rev_nscale-sites_narvik": "rejected: counted under another provider",
     });
-    const { store, outcomes } = await run(fetchImpl);
-    expect(outcomes[0]!.result).toEqual({ observations: 2, entities: 1, signals: 0, review: 0 });
+    expect(outcomes[0]!.result).toEqual({ observations: 0, entities: 0, signals: 0, review: 2 });
+    expect([...store.entities.values()].some((e) => e.name === "Nscale Narvik campus")).toBe(false);
+    const narvik = store.review.get("rev_nscale-sites_narvik")!;
+    expect(narvik.resolution).toBe("rejected: counted under another provider");
+    expect(narvik.reason).toBe(
+      `Nscale Narvik (Norway): "230MW": ${REJECTED}; "290MW": ${REJECTED}`,
+    );
+  });
+
+  test("a one-figure sentence with a status word lands on a campus named from the heading", async () => {
+    const { store, outcomes } = await run(narvikRewritten());
+    expect(outcomes[0]!.result).toEqual({ observations: 2, entities: 1, signals: 0, review: 2 });
 
     const campus = [...store.entities.values()].find((e) => e.name === "Nscale Narvik campus")!;
     expect(campus).toMatchObject({
@@ -193,7 +206,7 @@ describe("nscale-sites adapter", () => {
     expect(store.review.has("rev_nscale-sites_narvik")).toBe(false);
     expect(store.review.has("rev_nscale-sites_loughton")).toBe(true);
 
-    const again = await run(fetchImpl);
+    const again = await run(narvikRewritten());
     expect(again.outcomes[0]!.result).toEqual({
       observations: 0,
       entities: 0,

@@ -1,3 +1,4 @@
+import { REJECTED } from "../../pipeline/decisions";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -19,7 +20,7 @@ import { loadGeo } from "../../pipeline/geo";
 import { ensureMethods } from "../../pipeline/methods";
 import { runAdapters } from "../../pipeline/run";
 import { Store } from "../../pipeline/store";
-import { DATA, FIX, fast, fixedNow, memoryDb } from "./helpers";
+import { DATA, reviewedWith, FIX, fast, fixedNow, memoryDb } from "./helpers";
 
 const IOWA = "https://datacenters.google/locations/iowa/";
 const OREGON = "https://datacenters.google/locations/oregon/";
@@ -39,10 +40,11 @@ afterEach(async () => {
   await db.close();
 });
 
-const run = (fetchImpl = fixtureFetch(FIX)) =>
+const run = (fetchImpl = fixtureFetch(FIX), decisions: Record<string, string> = {}) =>
   runAdapters([gcpSites], {
     db,
     dataRoot: DATA,
+    reviewed: reviewedWith(decisions),
     dataset: "live",
     cacheDir: cache,
     now: fixedNow,
@@ -124,10 +126,10 @@ describe("parsing the recorded Google location pages", () => {
 });
 
 describe("gcp-sites adapter", () => {
-  test("creates a campus per single-city page and holds the state page out of the site rows", async () => {
+  test("creates a campus per single-city page and holds the state page for review", async () => {
     const { store, outcomes } = await run();
     expect(outcomes[0]!.ok, outcomes[0]!.error ?? "").toBe(true);
-    expect(outcomes[0]!.result).toEqual({ observations: 3, entities: 3, signals: 0, review: 0 });
+    expect(outcomes[0]!.result).toEqual({ observations: 3, entities: 3, signals: 0, review: 1 });
 
     const campuses = [...store.entities.values()].filter((e) => e.type === "campus");
     expect(campuses.map((c) => c.name).sort()).toEqual([
@@ -197,9 +199,8 @@ describe("gcp-sites adapter", () => {
     expect(ecb).toMatchObject({ publisher: "European Central Bank", tier: 1 });
     expect(ecb.license).toMatch(/ECB cited as the source/);
 
-    // The state total carries a decision in data/review-decisions.csv and lands already resolved.
     const item = store.review.get("rev_gcp-sites_iowa")!;
-    expect(item.resolution).toMatch(/^rejected: a statewide investment total/);
+    expect(item.resolved_at).toBeNull();
     expect(item.reason).toBe(
       'Google Iowa: "$20B+" (Investment to date); one figure for Cedar Rapids, Iowa, Council Bluffs, Iowa',
     );
@@ -219,13 +220,26 @@ describe("gcp-sites adapter", () => {
     expect([...store.review.values()].filter((r) => r.adapter === "gcp-sites")).toHaveLength(1);
   });
 
+  test("a rejected figure stays off its campus on a single-city page", async () => {
+    const { store } = await run(fixtureFetch(FIX), {
+      "rev_gcp-sites_oregon": "rejected: not a site figure",
+    });
+    expect([...store.observations.values()].some((o) => o.locator === OREGON)).toBe(false);
+    expect([...store.entities.values()].some((e) => e.name === "Google The Dalles campus")).toBe(
+      false,
+    );
+    const item = store.review.get("rev_gcp-sites_oregon")!;
+    expect(item.resolution).toBe("rejected: not a site figure");
+    expect(item.reason.endsWith(REJECTED)).toBe(true);
+  });
+
   test("attaches to the reviewed campus when the import already tracks it", async () => {
     await importGoogleSites();
     const before = [...(await Store.open(db, "live")).entities.values()].find(
       (e) => e.name === "Google The Dalles campus",
     )!;
     const { store, outcomes } = await run();
-    expect(outcomes[0]!.result).toEqual({ observations: 3, entities: 0, signals: 0, review: 0 });
+    expect(outcomes[0]!.result).toEqual({ observations: 3, entities: 0, signals: 0, review: 1 });
     const dalles = [...store.entities.values()].filter(
       (e) => e.name === "Google The Dalles campus",
     );
@@ -281,7 +295,7 @@ describe("gcp-sites adapter", () => {
       const down = fixtureFetch(FIX, { [ECB_URL]: () => new Response("down", { status: 503 }) });
       const { store, outcomes } = await run(down);
       expect(outcomes[0]!.ok, outcomes[0]!.error ?? "").toBe(true);
-      expect(outcomes[0]!.result).toEqual({ observations: 2, entities: 2, signals: 0, review: 1 });
+      expect(outcomes[0]!.result).toEqual({ observations: 2, entities: 2, signals: 0, review: 2 });
       expect([...store.entities.values()].some((e) => e.name === "Google Hamina campus")).toBe(
         false,
       );

@@ -8,6 +8,8 @@ export interface Reviewed {
   decisions: Map<string, string>;
 }
 
+export const REJECTED = "a recorded decision rejects it";
+
 export const aliasKey = (provider: string, name: string) =>
   `${provider}|${[...nameTokens(name)].sort().join(" ")}`;
 

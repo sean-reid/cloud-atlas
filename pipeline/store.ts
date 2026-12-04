@@ -177,6 +177,12 @@ export class Store {
     return true;
   }
 
+  // A rejection binds later runs: an adapter holds what it would otherwise record for that id.
+  rejected(id: string): boolean {
+    const resolution = this.decisions.get(id) ?? this.review.get(id)?.resolution;
+    return resolution?.startsWith("rejected") ?? false;
+  }
+
   async resolveReview(id: string, resolution: string, at: string): Promise<void> {
     const item = this.review.get(id);
     if (!item || item.resolved_at) return;
